@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>별똥별 잡기 게임 🌠</title>
+<style>
+  body {
+    margin: 0;
+    background: linear-gradient(#001, #113);
+    overflow: hidden;
+    font-family: 'Press Start 2P', monospace;
+    color: white;
+    text-align: center;
+    user-select: none;
+  }
+
+  #game {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  .star {
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    background: yellow;
+    box-shadow: 0 0 6px 2px #fffa;
+    border-radius: 50%;
+    image-rendering: pixelated;
+    cursor: pointer;
+  }
+
+  #scoreBoard, #timer {
+    position: absolute;
+    top: 10px;
+    font-size: 14px;
+  }
+
+  #scoreBoard {
+    left: 10px;
+  }
+
+  #timer {
+    right: 10px;
+  }
+
+  #wish {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 18px;
+    color: #fff6a9;
+    text-shadow: 0 0 10px #fff6a9;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  #startScreen {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,20,0.9);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+  }
+
+  #startBtn {
+    margin-top: 20px;
+    padding: 8px 16px;
+    background: #ffd;
+    color: #333;
+    border: none;
+    font-family: inherit;
+    cursor: pointer;
+    border-radius: 6px;
+  }
+
+  #gameOver {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,30,0.8);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    font-size: 16px;
+    display: none;
+  }
+
+  #restartBtn {
+    margin-top: 16px;
+    padding: 8px 16px;
+    background: #ffd;
+    color: #333;
+    border: none;
+    cursor: pointer;
+    border-radius: 6px;
+  }
+</style>
+</head>
+<body>
+  <div id="game">
+    <div id="scoreBoard">점수: 0</div>
+    <div id="timer">남은 시간: 20초</div>
+    <div id="wish">Make a wish!</div>
+
+    <div id="startScreen">
+      <h1>🌟 별똥별 잡기 게임 🌟</h1>
+      <button id="startBtn">게임 시작</button>
+    </div>
+
+    <div id="gameOver">
+      <h2>게임 종료!</h2>
+      <p id="finalScore"></p>
+      <button id="restartBtn">다시하기</button>
+    </div>
+  </div>
+
+<script>
+const game = document.getElementById('game');
+const scoreBoard = document.getElementById('scoreBoard');
+const timerDisplay = document.getElementById('timer');
+const wishText = document.getElementById('wish');
+const startScreen = document.getElementById('startScreen');
+const gameOver = document.getElementById('gameOver');
+const finalScore = document.getElementById('finalScore');
+const startBtn = document.getElementById('startBtn');
+const restartBtn = document.getElementById('restartBtn');
+
+let score = 0;
+let timeLeft = 20;
+let gameInterval;
+let fallInterval;
+let gameActive = false;
+
+function createStar() {
+  const star = document.createElement('div');
+  star.classList.add('star');
+  const size = Math.random() * 10 + 10;
+  star.style.width = `${size}px`;
+  star.style.height = `${size}px`;
+  star.style.left = Math.random() * (window.innerWidth - size) + 'px';
+  star.style.top = '-20px';
+  game.appendChild(star);
+
+  let speed = Math.random() * 2 + 2;
+  let fall = setInterval(() => {
+    if (!gameActive) {
+      clearInterval(fall);
+      if (star.parentNode) star.remove();
+      return;
+    }
+    star.style.top = parseFloat(star.style.top) + speed + 'px';
+    if (parseFloat(star.style.top) > window.innerHeight) {
+      clearInterval(fall);
+      if (star.parentNode) star.remove();
+    }
+  }, 20);
+
+  star.addEventListener('click', () => {
+    score++;
+    scoreBoard.textContent = `점수: ${score}`;
+    showWish();
+    if (star.parentNode) star.remove();
+    clearInterval(fall);
+  });
+}
+
+function showWish() {
+  wishText.style.opacity = 1;
+  setTimeout(() => wishText.style.opacity = 0, 500);
+}
+
+function startGame() {
+  startScreen.style.display = 'none';
+  gameOver.style.display = 'none';
+  score = 0;
+  timeLeft = 20;
+  gameActive = true;
+  scoreBoard.textContent = `점수: ${score}`;
+  timerDisplay.textContent = `남은 시간: ${timeLeft}초`;
+
+  fallInterval = setInterval(createStar, 600);
+
+  gameInterval = setInterval(() => {
+    timeLeft--;
+    timerDisplay.textContent = `남은 시간: ${timeLeft}초`;
+    if (timeLeft <= 0) endGame();
+  }, 1000);
+}
+
+function endGame() {
+  gameActive = false;
+  clearInterval(gameInterval);
+  clearInterval(fallInterval);
+  document.querySelectorAll('.star').forEach(star => star.remove());
+  gameOver.style.display = 'flex';
+  finalScore.textContent = `최종 점수: ${score}`;
+}
+
+startBtn.addEventListener('click', startGame);
+restartBtn.addEventListener('click', startGame);
+</script>
+</body>
+</html>

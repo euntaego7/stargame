@@ -5,14 +5,34 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>별똥별 잡기 게임 🌠</title>
 <style>
+  /* ===========================
+     기본 스타일
+  ============================ */
   body {
     margin: 0;
-    background: linear-gradient(#001, #113);
     overflow: hidden;
     font-family: 'Press Start 2P', monospace;
     color: white;
     text-align: center;
     user-select: none;
+    background: radial-gradient(circle at 50% 20%, #112244, #000814 80%);
+    position: relative;
+  }
+
+  /* 반짝이는 배경 별 */
+  .bg-star {
+    position: absolute;
+    width: 2px;
+    height: 2px;
+    background: white;
+    border-radius: 50%;
+    opacity: 0.8;
+    animation: twinkleBg 2s infinite ease-in-out;
+  }
+
+  @keyframes twinkleBg {
+    0%, 100% { opacity: 0.3; }
+    50% { opacity: 1; }
   }
 
   #game {
@@ -22,29 +42,59 @@
     overflow: hidden;
   }
 
+  /* ===========================
+     별 스타일
+  ============================ */
   .star {
     position: absolute;
-    width: 16px;
-    height: 16px;
-    background: yellow;
-    box-shadow: 0 0 6px 2px #fffa;
+    width: 30px;
+    height: 30px;
     border-radius: 50%;
-    image-rendering: pixelated;
     cursor: pointer;
+    image-rendering: pixelated;
+    box-shadow: 0 0 10px 3px #fffa;
   }
 
+  .star:active {
+    transform: scale(1.1);
+  }
+
+  /* 깜빡이는 별 (2점짜리) */
+  .twinkle {
+    animation: twinkle 0.6s infinite alternate;
+  }
+
+  @keyframes twinkle {
+    0% { opacity: 0.5; transform: scale(1); }
+    100% { opacity: 1; transform: scale(1.2); }
+  }
+
+  /* 별의 꼬리 (트레일) */
+  .trail {
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    opacity: 0.6;
+    pointer-events: none;
+    filter: blur(2px);
+  }
+
+  /* ===========================
+     UI 요소
+  ============================ */
   #scoreBoard, #timer {
     position: absolute;
-    top: 10px;
-    font-size: 14px;
+    top: 15px;
+    font-size: 20px; /* 크기 키움 */
   }
 
   #scoreBoard {
-    left: 10px;
+    left: 15px;
   }
 
   #timer {
-    right: 10px;
+    right: 15px;
   }
 
   #wish {
@@ -52,7 +102,7 @@
     left: 50%;
     top: 50%;
     transform: translate(-50%, -50%);
-    font-size: 18px;
+    font-size: 24px;
     color: #fff6a9;
     text-shadow: 0 0 10px #fff6a9;
     opacity: 0;
@@ -72,7 +122,7 @@
 
   #startBtn {
     margin-top: 20px;
-    padding: 8px 16px;
+    padding: 10px 18px;
     background: #ffd;
     color: #333;
     border: none;
@@ -90,13 +140,13 @@
     flex-direction: column;
     justify-content: center;
     align-items: center;
-    font-size: 16px;
+    font-size: 22px; /* 최종 점수 크게 */
     display: none;
   }
 
   #restartBtn {
-    margin-top: 16px;
-    padding: 8px 16px;
+    margin-top: 20px;
+    padding: 10px 20px;
     background: #ffd;
     color: #333;
     border: none;
@@ -140,42 +190,99 @@ let gameInterval;
 let fallInterval;
 let gameActive = false;
 
+/* ===========================
+   랜덤 색상 팔레트
+=========================== */
+const colors = [
+  '#fff176', // 노랑
+  '#ffd1dc', // 분홍
+  '#aee6ff', // 하늘
+  '#b39ddb', // 보라
+  '#a5d6a7', // 초록
+  '#ffcc80'  // 주황
+];
+
+/* ===========================
+   별 생성
+=========================== */
 function createStar() {
   const star = document.createElement('div');
   star.classList.add('star');
-  const size = Math.random() * 10 + 10;
+
+  const size = Math.random() * 15 + 25;
   star.style.width = `${size}px`;
   star.style.height = `${size}px`;
   star.style.left = Math.random() * (window.innerWidth - size) + 'px';
-  star.style.top = '-20px';
+  star.style.top = '-40px';
+
+  const color = colors[Math.floor(Math.random() * colors.length)];
+  star.style.background = `radial-gradient(circle, ${color} 40%, ${color}aa 80%, ${color}55 100%)`;
+  star.style.boxShadow = `0 0 10px 4px ${color}aa`;
+
+  const isTwinkle = Math.random() < 0.2;
+  if (isTwinkle) star.classList.add('twinkle');
+
   game.appendChild(star);
 
-  let speed = Math.random() * 2 + 2;
+  let speed = Math.random() * 1.3 + 1.8; // 약간 빠르게 (1.8~3.1)
+
+  // 별 낙하 애니메이션
   let fall = setInterval(() => {
     if (!gameActive) {
       clearInterval(fall);
-      if (star.parentNode) star.remove();
+      star.remove();
       return;
     }
-    star.style.top = parseFloat(star.style.top) + speed + 'px';
-    if (parseFloat(star.style.top) > window.innerHeight) {
+
+    const y = parseFloat(star.style.top);
+    star.style.top = y + speed + 'px';
+
+    // 꼬리(트레일) 효과 생성
+    createTrail(parseFloat(star.style.left) + size/2, y + size/2, color);
+
+    if (y > window.innerHeight) {
       clearInterval(fall);
-      if (star.parentNode) star.remove();
+      star.remove();
     }
   }, 20);
 
   star.addEventListener('click', () => {
-    score++;
+    const points = isTwinkle ? 2 : 1;
+    score += points;
     scoreBoard.textContent = `점수: ${score}`;
-    showWish();
-    if (star.parentNode) star.remove();
+    showWish(isTwinkle);
+    star.remove();
     clearInterval(fall);
   });
 }
 
-function showWish() {
+/* ===========================
+   꼬리(트레일) 생성
+=========================== */
+function createTrail(x, y, color) {
+  const trail = document.createElement('div');
+  trail.classList.add('trail');
+  trail.style.left = `${x}px`;
+  trail.style.top = `${y}px`;
+  trail.style.background = color;
+  game.appendChild(trail);
+
+  // 꼬리 점점 사라짐
+  setTimeout(() => {
+    trail.style.opacity = 0;
+    trail.style.transform = 'scale(0.5)';
+  }, 20);
+
+  setTimeout(() => trail.remove(), 400);
+}
+
+/* ===========================
+   기타 함수
+=========================== */
+function showWish(isTwinkle) {
+  wishText.textContent = isTwinkle ? "Double wish!! 🌟" : "Make a wish!";
   wishText.style.opacity = 1;
-  setTimeout(() => wishText.style.opacity = 0, 500);
+  setTimeout(() => wishText.style.opacity = 0, 600);
 }
 
 function startGame() {
@@ -188,7 +295,6 @@ function startGame() {
   timerDisplay.textContent = `남은 시간: ${timeLeft}초`;
 
   fallInterval = setInterval(createStar, 600);
-
   gameInterval = setInterval(() => {
     timeLeft--;
     timerDisplay.textContent = `남은 시간: ${timeLeft}초`;
@@ -200,13 +306,29 @@ function endGame() {
   gameActive = false;
   clearInterval(gameInterval);
   clearInterval(fallInterval);
-  document.querySelectorAll('.star').forEach(star => star.remove());
+  document.querySelectorAll('.star, .trail').forEach(el => el.remove());
   gameOver.style.display = 'flex';
   finalScore.textContent = `최종 점수: ${score}`;
 }
 
+/* ===========================
+   배경 반짝이 별 생성
+=========================== */
+function createBackgroundStars() {
+  for (let i = 0; i < 100; i++) {
+    const star = document.createElement('div');
+    star.classList.add('bg-star');
+    star.style.left = Math.random() * 100 + 'vw';
+    star.style.top = Math.random() * 100 + 'vh';
+    star.style.animationDelay = Math.random() * 2 + 's';
+    star.style.width = star.style.height = Math.random() * 2 + 'px';
+    document.body.appendChild(star);
+  }
+}
+
 startBtn.addEventListener('click', startGame);
 restartBtn.addEventListener('click', startGame);
+createBackgroundStars();
 </script>
 </body>
 </html>
